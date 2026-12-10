@@ -1,0 +1,19 @@
+# Core scientific & vision dependencies
+# Note: Pin numpy<2 for compatibility with ROS 2 Jazzy cv_bridge on Ubuntu 24.04
+numpy>=1.24.0,<2.0.0
+opencv-python-headless>=4.8.0
+pyyaml>=6.0
+
+# Object detection (YOLOv8)
+ultralytics>=8.3.0
+
+# Reinforcement Learning (training)
+gymnasium>=0.29.0
+stable-baselines3>=2.3.0
+torch>=2.1.0
+tqdm>=4.66.0
+
+# Lightweight Edge Inference (TOPST deployment requires only numpy + onnxruntime + opencv)
+onnx>=1.15.0
+onnxruntime>=1.17.0
+onnxscript>=0.1.0

@@ -1,0 +1,19 @@
+{
+  "mode": "fixed",
+  "policy_name": "FIXED (20s)",
+  "backend": "fixed_timer",
+  "duration_sec": 75.01,
+  "frames": 1090,
+  "mean_waiting_vehicles": 4.313,
+  "max_waiting_vehicles": 11,
+  "lane_mean_waiting": {
+    "N": 1.322,
+    "S": 1.137,
+    "E": 0.871,
+    "W": 0.983
+  },
+  "total_switches": 3,
+  "avg_yolo_ms": 30.36,
+  "avg_policy_ms": 0.002,
+  "avg_loop_fps": 14.53
+}

@@ -1,0 +1,19 @@
+{
+  "mode": "rl",
+  "policy_name": "RL-DQN (ONNX)",
+  "backend": "onnx",
+  "duration_sec": 75.11,
+  "frames": 1112,
+  "mean_waiting_vehicles": 3.114,
+  "max_waiting_vehicles": 7,
+  "lane_mean_waiting": {
+    "N": 0.754,
+    "S": 1.006,
+    "E": 0.679,
+    "W": 0.674
+  },
+  "total_switches": 4,
+  "avg_yolo_ms": 29.49,
+  "avg_policy_ms": 0.096,
+  "avg_loop_fps": 14.81
+}
