@@ -1,0 +1,5 @@
+# Install a platform-compatible torch and torchvision first on Jetson.
+ultralytics>=8.4.0,<9
+lap>=0.5.12
+numpy
+opencv-python

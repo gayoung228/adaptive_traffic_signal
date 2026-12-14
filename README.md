@@ -1,1 +1,0 @@
-# adaptive_traffic_signal

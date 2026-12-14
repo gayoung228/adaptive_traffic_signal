@@ -1,0 +1,23 @@
+{
+  "size": [1280, 720],
+  "stop_mps": 0.5,
+  "stop_s": 1.0,
+  "max_gap_s": 2.0,
+  "calibration": [],
+  "estimate_footprints": false,
+  "lanes": [
+    {
+      "id": "N1", "direction": "N", "movement": "straight",
+      "polygon": [[320,180],[640,180],[640,600],[320,600]],
+      "entry": [[320,180],[640,180]],
+      "exit": [[320,600],[640,600]]
+    },
+    {
+      "id": "S1", "direction": "S", "movement": "straight",
+      "polygon": [[640,180],[960,180],[960,600],[640,600]],
+      "entry": [[960,600],[640,600]],
+      "exit": [[960,180],[640,180]]
+    }
+  ],
+  "routes": {}
+}
