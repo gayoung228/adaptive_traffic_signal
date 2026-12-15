@@ -3,6 +3,8 @@ import csv
 import math
 from collections import Counter
 from contextlib import ExitStack
+from queue import Full, Queue
+from threading import Event, Thread
 
 import cv2
 import numpy as np
@@ -25,6 +27,78 @@ def crossed(a, b, line):
 
 def mean(values):
     return sum(values) / len(values) if values else None
+
+
+class CsvWriter:
+    """One consumer owns the files. Only scalar row values cross threads."""
+
+    FLUSH = object()
+    STOP = object()
+
+    def __init__(self, folder):
+        self.queue = Queue(maxsize=2048)
+        self.ready = Event()
+        self.error = None
+        self.thread = Thread(target=self._run, args=(folder,), name="csv-writer")
+        self.thread.start()
+        try:
+            self.ready.wait()
+        except BaseException:
+            self.close()
+            raise
+        self.check()
+
+    def check(self):
+        if self.error is not None:
+            raise RuntimeError("CSV 저장 실패: " + str(self.error)) from self.error
+
+    def submit(self, item):
+        # Bounded backpressure, with failure checks even when the queue is full.
+        while True:
+            self.check()
+            try:
+                self.queue.put(item, timeout=0.1)
+                return
+            except Full:
+                continue
+
+    def close(self):
+        try:
+            if self.thread.is_alive():
+                self.submit(self.STOP)
+        finally:
+            self.thread.join()
+        self.check()
+
+    def _run(self, folder):
+        try:
+            with ExitStack() as stack:
+                folder.mkdir(parents=True, exist_ok=False)
+                files = {}
+                writers = {}
+                for name, fields in FIELDS.items():
+                    path = folder / (name + ".csv")
+                    files[name] = stack.enter_context(path.open("x", newline="", encoding="utf-8"))
+                    writers[name] = csv.writer(files[name])
+                    writers[name].writerow(fields.split())
+                self.ready.set()
+                while True:
+                    item = self.queue.get()
+                    if item is self.STOP:
+                        return
+                    if item is self.FLUSH:
+                        for stream in files.values():
+                            stream.flush()
+                        continue
+                    name, row = item
+                    writers[name].writerow(
+                        round(float(x), 5) if isinstance(x, (float, np.floating)) else x
+                        for x in row
+                    )
+        except BaseException as exc:
+            self.error = exc
+        finally:
+            self.ready.set()
 
 
 class Traffic(ExitStack):
@@ -65,20 +139,11 @@ class Traffic(ExitStack):
         self.states, self.current = {}, {}
         self.arrived, self.departed = Counter(), Counter()
         self.boundary, self.last = 1, None
-        self.files, self.writers = [], {}
-        folder.mkdir(parents=True, exist_ok=False)
-        try:
-            for name, fields in FIELDS.items():
-                f = self.enter_context((folder / (name + ".csv")).open("x", newline="", encoding="utf-8"))
-                self.files.append(f)
-                self.writers[name] = csv.writer(f)
-                self.writers[name].writerow(fields.split())
-        except Exception:
-            self.close()
-            raise
+        self.csv = CsvWriter(folder)
+        self.callback(self.csv.close)
 
     def write(self, name, *row):
-        self.writers[name].writerow([round(float(x), 5) if isinstance(x, (float, np.floating)) else x for x in row])
+        self.csv.submit((name, row))
 
     def project(self, point):
         if self.H is None:
@@ -117,10 +182,10 @@ class Traffic(ExitStack):
                        self.departed[key] if lane.get("exit") else None, self.occupancy(lane))
         self.arrived.clear()
         self.departed.clear()
-        for f in self.files:
-            f.flush()
+        self.csv.submit(CsvWriter.FLUSH)
 
     def frame(self, t, frame, tracks):
+        self.csv.check()
         # tracks: (id, class, label, confidence, x, y, width, height, angle)
         while self.boundary < t - 1e-7:
             self.snapshot(self.boundary)

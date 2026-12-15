@@ -6,7 +6,10 @@ from datetime import datetime
 from pathlib import Path
 
 import cv2
-from adaptive_traffic_signal.detection.traffic import Traffic
+if __package__:
+    from .traffic import Traffic
+else:
+    from traffic import Traffic
 
 
 def tracked(result):
